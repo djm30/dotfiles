@@ -68,14 +68,19 @@ return {
         end
 
         for _, captures, metadata in ts_query:iter_matches(root, bufnr, root:start(), root:end_(), { all = false }) do
-          local start_row, start_col, end_row, end_col = captures[2]:range()
-          -- This conditional prevents conceal leakage if the class attribute is erroneously formed
-          if (end_row - start_row) == 0 then
-            vim.api.nvim_buf_set_extmark(bufnr, conceal_ns, start_row, start_col, {
-              end_line = end_row,
-              end_col = end_col,
-              conceal = metadata[2].conceal,
-            })
+          local node = captures[2]
+          -- Neovim 0.12 may return a list of nodes per capture
+          if type(node) == "table" and not node.range then node = node[1] end
+          if node then
+            local start_row, start_col, end_row, end_col = node:range()
+            -- This conditional prevents conceal leakage if the class attribute is erroneously formed
+            if (end_row - start_row) == 0 then
+              vim.api.nvim_buf_set_extmark(bufnr, conceal_ns, start_row, start_col, {
+                end_line = end_row,
+                end_col = end_col,
+                conceal = metadata[2] and metadata[2].conceal or "…",
+              })
+            end
           end
         end
       end,
